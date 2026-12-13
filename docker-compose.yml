@@ -1,0 +1,27 @@
+# OPTIONAL helper stack. You may use local installs instead.
+# Start:  docker compose up -d postgres metabase
+# Stop:   docker compose down
+services:
+  postgres:
+    image: postgres:16
+    container_name: shopsphere_postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-de_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_me}
+      POSTGRES_DB: ${DB_NAME:-shopsphere}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+
+  metabase:
+    image: metabase/metabase:latest
+    container_name: shopsphere_metabase
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    # Open http://localhost:3000 and connect to host "postgres", port 5432
+
+volumes:
+  pg_data:

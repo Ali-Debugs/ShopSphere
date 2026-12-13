@@ -1,0 +1,8 @@
+# Starter dependencies — add what you need (and remove the DB drivers you don't use)
+pandas>=2.0
+SQLAlchemy>=2.0
+python-dotenv>=1.0
+pytest>=8.0
+psycopg2-binary>=2.9   # PostgreSQL
+# PyMySQL>=1.1         # MySQL
+# pyodbc>=5.0          # SQL Server
