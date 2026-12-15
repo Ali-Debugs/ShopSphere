@@ -1,5 +1,5 @@
--- Run after validation in one caller-owned transaction.
--- Rebuild from all accepted history. Coordinate refresh with facts in MART-02.
+-- Run 04 then 05 after validation in ONE caller-owned transaction.
+-- Running 04 alone would leave the fact table empty.
 CREATE TABLE IF NOT EXISTS mart.dim_customer (
     customer_key UUID PRIMARY KEY,
     customer_id BIGINT NOT NULL,
@@ -52,7 +52,41 @@ CREATE TABLE IF NOT EXISTS mart.dim_date (
     is_weekend BOOLEAN NOT NULL
 );
 
-TRUNCATE TABLE mart.dim_customer, mart.dim_product, mart.dim_date;
+CREATE TABLE IF NOT EXISTS mart.fact_order_items (
+    order_item_id BIGINT PRIMARY KEY,
+    order_id TEXT NOT NULL,
+    customer_key UUID NOT NULL REFERENCES mart.dim_customer (customer_key),
+    product_key UUID NOT NULL REFERENCES mart.dim_product (product_key),
+    date_key INTEGER NOT NULL REFERENCES mart.dim_date (date_key),
+    order_ts TIMESTAMP NOT NULL,
+    status TEXT NOT NULL,
+    channel TEXT NOT NULL,
+    payment_method TEXT,
+    discount_code TEXT,
+    currency TEXT NOT NULL,
+    quantity BIGINT NOT NULL CHECK (quantity > 0),
+    unit_price NUMERIC NOT NULL CHECK (unit_price >= 0),
+    discount_pct NUMERIC NOT NULL CHECK (discount_pct BETWEEN 0 AND 100),
+    unit_cost NUMERIC NOT NULL CHECK (unit_cost >= 0),
+    gross_line_value NUMERIC NOT NULL,
+    discount_amount NUMERIC NOT NULL,
+    net_line_value NUMERIC NOT NULL,
+    total_cost NUMERIC NOT NULL,
+    gross_margin NUMERIC NOT NULL,
+    recognized_revenue NUMERIC NOT NULL,
+    recognized_margin NUMERIC NOT NULL,
+    returned_value NUMERIC NOT NULL,
+    order_ingested_at TIMESTAMP NOT NULL,
+    order_batch_id TEXT NOT NULL,
+    order_source_file TEXT NOT NULL,
+    order_source_row_number INTEGER NOT NULL,
+    line_batch_id TEXT NOT NULL,
+    line_source_file TEXT NOT NULL,
+    line_source_row_number INTEGER NOT NULL
+);
+
+-- Refresh referencing and referenced tables together.
+TRUNCATE TABLE mart.fact_order_items, mart.dim_customer, mart.dim_product, mart.dim_date;
 
 -- SCD2: compare adjacent normalized observations, including NULL transitions.
 -- Validation already resolves ties to one observation per customer/timestamp.
