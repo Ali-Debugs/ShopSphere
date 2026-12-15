@@ -65,3 +65,14 @@ USD; excludes selected invalid lines/headers. Batch_02 calculation is limited to
 |---|---|---|---|---|---|
 | Order lines | 32,044 / 1,874 per batch | Pending | Pending | Pending | Pending |
 | Net revenue | Not yet reconciled | Pending | Pending | Pending | Pending |
+
+### 4.1 Raw Ingestion Reconciliation
+
+- Batch_01: 50,912 records ingested.
+- Batch_02: 3,217 records ingested.
+- Total: 54,129 records preserved.
+- Both batch replays resulted in zero additional inserts.
+- Database counts matched source profiling counts.
+- All 16 file-level execution steps completed successfully.
+- No records rejected during raw ingestion.
+- Business-level validation is deferred to staging.

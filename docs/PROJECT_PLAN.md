@@ -5,7 +5,7 @@
 **Candidate:** Ali Jabbar  
 **Seed:** 101  
 **Branch:** `submission/ali-jabbar`  
-**Status:** Planning baseline after local EDA; candidate approved temporal and quarantine policies. No production pipeline implementation verified. Plain PostgreSQL SQL fallback approved after unsuccessful dbt feasibility checks.
+**Status:** Planning, environment setup, EDA and raw ingestion implementation complete. Both batches ingested and replayed successfully; all 54,129 source records reconciled with PostgreSQL, with 16 successful file-level audit steps. SQL fallback adopted. Raw ingestion documentation and commit pending confirmation; staging and dimensional modelling pending.
 
 ## 1. Requirements
 
@@ -76,28 +76,34 @@ These are project-specific policies, not additional requirements imposed by the 
 
 ## 5. Task breakdown
 
-At the pre-dbt checkpoint, the candidate reported 3.5 hours cumulative effort (planning, environment setup and EDA). Activity-level split not supplied; no invented allocations. Environment setup reported complete and local EDA outputs provided. An initial plan was drafted before production implementation; exploratory scripts informed the final assumptions. Estimates below are a revised remaining budget, not original estimates or measured task durations.
+The candidate reported 3.50 hours for planning, environment setup and EDA, followed by 0.50 hours of combined dbt troubleshooting and documentation on 15 Dec 2026. Raw ingestion and verification were performed on 15 Dec 2026, but their durations were not separately tracked. The original task estimates below are retained as planning estimates, not actual durations.
 
 | # | Task | Day | Estimate (h) | Actual (h) | Status |
-|---|---|---|---:|---:|---|
-| 1 | Assessment review, planning, setup and EDA | 1 | 3.50 | 3.50 | Reported complete; combined effort |
-| 2 | Finalize planning documents, review and commit | 1 | 0.25 | | In progress |
-| 3 | dbt feasibility gate (closed; SQL fallback selected) | 1 | 0.50 | Pending actual | Completed — unsuccessful; no more troubleshooting |
-| 4 | Raw schemas, Python ingestion and audit | 1 | 1.25 | | Pending |
-| 5 | Verify raw counts and replay, update docs | 1 | 0.50 | | Pending |
+|---|---|---|---:|---|---|
+| 1 | Assessment review, planning, setup and EDA | 1 | 3.50 | 3.50 | Complete; combined effort |
+| 2 | Finalize planning documents, review and commit | 1 | 0.25 | Included in combined 0.50h for tasks 2–3; split unknown | SQL fallback documentation prepared; commit not confirmed |
+| 3 | dbt feasibility gate (closed; SQL fallback selected) | 1 | 0.50 | Included in tasks 2–3 combined effort | Closed — unsuccessful; SQL fallback adopted |
+| 4 | Raw schemas, Python ingestion and audit | 1 | 1.25 | Not separately tracked | Complete; both batches loaded |
+| 5 | Verify raw counts and replay, update docs | 1 | 0.50 | Not separately tracked | Replay and reconciliation passed; documentation and commit pending confirmation |
 | 6 | Staging, normalization and quarantine | 2 | 1.25 | | Pending |
 | 7 | Customer SCD2, product and date dimensions | 2 | 1.25 | | Pending |
 | 8 | Fact modelling, financial rules and incremental validation | 2 | 1.00 | | Pending |
-| 9 | DQ checks, persisted results, reconciliation and pytest | 2 | 1.25 | | Pending |
-| 10 | CLI orchestration and error handling | 2 | 0.50 | | Pending |
+| 9 | DQ checks, persisted results, reconciliation and pytest | 2 | 1.25 | | Pending; failure-path testing included |
+| 10 | CLI orchestration and error handling | 2 | 0.50 | | Partial — raw ingestion CLI verified; transformation and DQ orchestration pending |
 | 11 | Start analytical SQL and update model documentation | 2 | 0.75 | | Pending |
 | 12 | Complete and verify analytical SQL | 3 | 0.75 | | Pending |
 | 13 | Dashboard, filter, screenshots and insights | 3 | 1.00 | | Pending |
 | 14 | Final documentation and retrospective | 3 | 0.75 | | Pending |
 | 15 | Clean-run verification, checklist and PR/email | 3 | 0.50 | | Pending |
-| | **Total** | | **15.00** | **3.50 confirmed + pending actuals** | **Recalculate remaining from timer** |
+| | **Total** | | **15.00** | **4.00 confirmed + untracked raw effort** | **Actual remaining budget not yet established** |
 
-Original allocation: Day 1 6h, Day 2 6h, Day 3 3h. No dedicated buffer. Record actual time since the 3.5h checkpoint and reallocate remaining work within the cap before proceeding. The 0.50h feasibility estimate is not an actual duration. Stop at 15 hours and document any gaps. Record real activity durations as work progresses.
+### Budget checkpoint — 15 Dec 2026
+
+- Original allocation: Day 1 6h, Day 2 6h, Day 3 3h.
+- Confirmed cumulative effort before raw ingestion: 4.00h (3.50h baseline + 0.50h combined dbt troubleshooting and documentation, counted once).
+- Raw ingestion and verification effort: not separately tracked; additional actual effort unknown.
+- Remaining budget: at most 11.00h, less the untracked effort. Do not treat 11.00h as the current confirmed remaining time.
+- Resume cumulative time tracking, reconcile the untracked interval from actual records or an honestly labelled estimate if available, and stop at the 15-hour cap. Keep optional work out of scope while mandatory work remains.
 
 ## Architecture
 

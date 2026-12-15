@@ -53,6 +53,21 @@
 - **How I verified it:** Local output showed global dbt and project dbt differed, the project Python was 3.14.6, pip check passed, but dbt failed with mashumaro.exceptions.UnserializableField after both stable-version attempts. No successful dbt connection/model/test was demonstrated. Python 3.12 alternative was proposed, not verified.
 - **Time saved (estimate):** Not measured. Troubleshooting duration to be entered from actual timer.
 
+### Entry 6
+- **When / task:** Raw ingestion implementation.
+- **Tool:** ChatGPT.
+- **Prompt (or summary):** Design and implement idempotent
+  raw ingestion with audit logging.
+- **What I got:** SQL schema, Python source reader, bulk
+  insertion logic and pipeline orchestration code.
+- **Accepted / changed / rejected — and why:** Accepted TEXT
+  columns and metadata-based composite keys to preserve
+  source records and prevent replay duplicates.
+- **How I verified it:** Executed both batches, replayed both
+  batches and reconciled database counts and audit records.
+  All 54,129 source records were preserved.
+- **Time saved (estimate):** Not measured.
+
 ## Mistakes the AI made that I caught
 | What the AI suggested | What was wrong | How I found it | What I did |
 |---|---|---|---|
