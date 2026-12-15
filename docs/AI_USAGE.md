@@ -44,11 +44,23 @@
 - **How I verified it:** Assistant inspected supplied PDF, README, rubric and checklist; candidate to review local documents and confirm accuracy before commit.
 - **Time saved (estimate):** Not measured.
 
+### Entry 5
+- **When / task:** dbt feasibility and SQL fallback.
+- **Tool:** ChatGPT.
+- **Prompt (or summary):** Diagnose incompatible dbt output and Python environment; assess whether continuing with dbt is worth the assessment time.
+- **What I got:** Environment isolation checks; suggestions to install stable dbt 1.11, then 1.12.8, and finally consider a separate Python 3.12 environment.
+- **Accepted / changed / rejected — and why:** Used the explicit project executable and attempted stable releases. Rejected further troubleshooting and a second environment to protect mandatory deliverables. Selected plain PostgreSQL SQL with Python orchestration.
+- **How I verified it:** Local output showed global dbt and project dbt differed, the project Python was 3.14.6, pip check passed, but dbt failed with mashumaro.exceptions.UnserializableField after both stable-version attempts. No successful dbt connection/model/test was demonstrated. Python 3.12 alternative was proposed, not verified.
+- **Time saved (estimate):** Not measured. Troubleshooting duration to be entered from actual timer.
+
 ## Mistakes the AI made that I caught
 | What the AI suggested | What was wrong | How I found it | What I did |
 |---|---|---|---|
 | Earlier preliminary pre-signup count of 5,042 | Not the verified count using our local comparison | Challenged external results; local profiling reported 4,987 | Use locally reproduced counts only |
 | Retain all orphan rejections permanently | Too broad for genuine late-arriving dimensions | Asked for rationale and evidence | Adopt temporal revalidation; retain 55 rejected records based on actual results |
+
+| Recommended dbt Core 1.11 without checking Python version | Runtime failed under Python 3.14 | Ran project dbt executable locally | Attempted compatible release; logged failure |
+| Suggested upgrade to 1.12.8 would fix the issue | Same runtime exception persisted despite pip check passing | Reran dbt locally | Stopped optional tooling investigation and selected SQL fallback |
 
 The profiling script also initially ran checks only for the final batch and later raised NameError; these integration errors were corrected and both batches rerun. Do not attribute all coding errors to AI without evidence.
 

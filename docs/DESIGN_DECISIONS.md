@@ -43,11 +43,11 @@
 - **Consequences / trade-offs:** Initial historical attributes are assumed, not proven. This is an asymmetric synthetic-data policy; report anomalies, avoid rewriting signup dates and verify point-in-time joins.
 
 ## ADR-007: Transformation and orchestration framework
-- **Context:** Candidate has beginner dbt and Docker experience; only 11.5 hours remain at checkpoint.
-- **Options considered:** Plain SQL + Python / dbt Core + Python / Airflow.
-- **Decision:** Conditional dbt Core + dbt-postgres for transformations and DQ, Python CLI orchestration; no Airflow. Gate capped at 30 minutes.
-- **Why:** dbt can reduce dependency and standard test boilerplate; Python still owns ingestion, audits and failures.
-- **Consequences / trade-offs:** Additional configuration and artifact capture; retain mandatory pytest tests, persist DQ results even on failure, use SQL fallback if gate fails. No claim of atomic dbt build.
+- **Context:** dbt was initially conditional on a 30-minute feasibility gate. Project Python 3.14.6 passed package metadata checks but dbt failed at runtime in its mashumaro dependency after stable-version attempts. PostgreSQL connection, sample model and test through dbt were not verified.
+- **Options considered:** Continue troubleshooting dbt or change Python environment / plain PostgreSQL SQL + Python / Airflow.
+- **Decision:** Accepted — use modular PostgreSQL SQL for transformations and DQ checks, executed in explicit dependency order by a Python CLI. Drop dbt and Airflow for this assessment.
+- **Why:** The candidate chose to protect the mandatory deliverables and 15-hour effort cap rather than spend more time on optional tooling. The brief permits plain SQL.
+- **Consequences / trade-offs:** Dependency order, SQL test execution and audit persistence must be implemented explicitly. Retain incremental raw ingestion, deterministic cumulative transformations, eight or more automated DQ checks with persisted results, critical failure handling, and six or more passing pytest tests. Do not add dbt to project requirements. Retain existing local environment; verify starter dependencies still work before implementation. No model or test success is claimed yet.
 
 ## ADR-008: Revenue eligibility
 - **Context:** Brief excludes cancelled and reports returns separately; shipped/pending treatment unspecified.

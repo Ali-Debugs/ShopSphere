@@ -5,7 +5,7 @@
 **Candidate:** Ali Jabbar  
 **Seed:** 101  
 **Branch:** `submission/ali-jabbar`  
-**Status:** Planning baseline after local EDA; candidate approved temporal and quarantine policies. No production pipeline implementation verified. dbt remains conditional.
+**Status:** Planning baseline after local EDA; candidate approved temporal and quarantine policies. No production pipeline implementation verified. Plain PostgreSQL SQL fallback approved after unsuccessful dbt feasibility checks.
 
 ## 1. Requirements
 
@@ -47,7 +47,7 @@ These are project-specific policies, not additional requirements imposed by the 
 
 | Area | Proposed assumption / decision |
 |---|---|
-| Stack | macOS, Docker Compose (PostgreSQL 16 and Metabase), Python virtual environment, Python CLI, pytest; dbt Core + dbt-postgres conditional on a 30-minute connection/model/test feasibility gate. Fall back to plain PostgreSQL SQL if blocked. |
+| Stack | macOS, Docker Compose (PostgreSQL 16 and Metabase), Python virtual environment, Python CLI, pytest; modular PostgreSQL SQL for staging and mart transformations and DQ checks, executed in dependency order by Python. dbt was dropped after unsuccessful runtime feasibility checks to protect the time budget (ADR-007). |
 | Processing | ELT. Incrementally ingest raw files using stable batch/file/row identity, preserving genuine source duplicates. Build deterministic staging and mart models over accumulated raw history initially; avoid unnecessary incremental model complexity. |
 | Source dates | Explicit generator-defined formats: day-first slash timestamps, month-first hyphen dates, year-first ISO and slash dates. Date-only values use midnight; naive timestamps use UTC. Reject unparseable values. |
 | Future dates | Compare parsed order timestamp with source `ingested_at`, not system clock or pipeline `_loaded_at`; quarantine violations (33 and 1 unique orders in local profiling). This assumes source ingestion follows the order event. |
@@ -60,13 +60,13 @@ These are project-specific policies, not additional requirements imposed by the 
 | Customer SCD2 | Derive versions from normalized address/segment changes; later versions effective at source `updated_at`. Use stable surrogate keys and half-open validity intervals; no duplicate versions on replay. |
 | Product SCD | Planned Type 1: 25 existing product IDs received in batch_02 with zero observed cost changes; preserve order-item unit price and applicable cost in fact. Document cost-history limitation for future changes. |
 | Analytical grain | Count distinct order IDs; use natural customer IDs for customer-level metrics. Geography uses point-in-time customer country; return/cancellation rates use distinct orders within category; use a reproducible reporting cutoff and shared revenue eligibility rules. |
-| DQ and audit | If dbt is retained, persist test execution results from current-run artifacts (including failure/skipped status); Python orchestration records run results and exits nonzero for critical failures. dbt build is not assumed atomic. pytest remains independent. |
+| DQ and audit | Execute SQL DQ checks through Python; persist each check result and run identifier, including failures/errors and any skipped checks. Critical failures stop the run with a nonzero exit status. Preserve failure audit records independently of any rolled-back transformation transaction. pytest remains independent. |
 
 ## 4. Risks
 | Risk | Impact | Mitigation |
 |---|---|---|
 | 15-hour budget and only three hours on Day 3 | High | Begin analytical SQL on Day 2, update documents throughout, preserve submission time, drop optional work before mandatory scope. |
-| dbt setup or SCD2 complexity | High | 30-minute gate, ordinary SQL models initially, plain SQL fallback; avoid unsupported abstractions. |
+| Optional tooling or SCD2 complexity | High | dbt feasibility failed; approved SQL fallback. Use ordered SQL scripts and deterministic historical models. Prioritize mandatory work. |
 | Inconsistent source dates, signup dates, or orphan IDs | High | Profile both batches, define explicit effective-date and quarantine policies, verify against source evidence. |
 | Duplicate records or stale order status after replay | High | Stable raw identities, deterministic latest-record logic, replay both batches including an old batch after the new one. |
 | Wrong SCD2 joins or financial metrics | High | Check validity interval coverage/overlap, order-line uniqueness, status updates, consistent metric denominators and reconciliation. |
@@ -76,13 +76,13 @@ These are project-specific policies, not additional requirements imposed by the 
 
 ## 5. Task breakdown
 
-Candidate reports 3.5 hours cumulative effort (planning, environment setup and EDA). Activity-level split not supplied; no invented allocations. Environment setup reported complete and local EDA outputs provided. An initial plan was drafted before production implementation; exploratory scripts informed the final assumptions. Estimates below are a revised remaining budget, not original estimates or measured task durations.
+At the pre-dbt checkpoint, the candidate reported 3.5 hours cumulative effort (planning, environment setup and EDA). Activity-level split not supplied; no invented allocations. Environment setup reported complete and local EDA outputs provided. An initial plan was drafted before production implementation; exploratory scripts informed the final assumptions. Estimates below are a revised remaining budget, not original estimates or measured task durations.
 
 | # | Task | Day | Estimate (h) | Actual (h) | Status |
 |---|---|---|---:|---:|---|
 | 1 | Assessment review, planning, setup and EDA | 1 | 3.50 | 3.50 | Reported complete; combined effort |
 | 2 | Finalize planning documents, review and commit | 1 | 0.25 | | In progress |
-| 3 | dbt feasibility gate | 1 | 0.50 | | Pending |
+| 3 | dbt feasibility gate (closed; SQL fallback selected) | 1 | 0.50 | Pending actual | Completed — unsuccessful; no more troubleshooting |
 | 4 | Raw schemas, Python ingestion and audit | 1 | 1.25 | | Pending |
 | 5 | Verify raw counts and replay, update docs | 1 | 0.50 | | Pending |
 | 6 | Staging, normalization and quarantine | 2 | 1.25 | | Pending |
@@ -95,13 +95,13 @@ Candidate reports 3.5 hours cumulative effort (planning, environment setup and E
 | 13 | Dashboard, filter, screenshots and insights | 3 | 1.00 | | Pending |
 | 14 | Final documentation and retrospective | 3 | 0.75 | | Pending |
 | 15 | Clean-run verification, checklist and PR/email | 3 | 0.50 | | Pending |
-| | **Total** | | **15.00** | **3.50** | **11.50h remaining** |
+| | **Total** | | **15.00** | **3.50 confirmed + pending actuals** | **Recalculate remaining from timer** |
 
-Day 1: 6h (2.5h remaining), Day 2: 6h, Day 3: 3h. No dedicated buffer; remove optional work first. Reassess actual time after the dbt gate and Day 1. Stop at 15 hours and document any gaps. Record real activity durations as work progresses.
+Original allocation: Day 1 6h, Day 2 6h, Day 3 3h. No dedicated buffer. Record actual time since the 3.5h checkpoint and reallocate remaining work within the cap before proceeding. The 0.50h feasibility estimate is not an actual duration. Stop at 15 hours and document any gaps. Record real activity durations as work progresses.
 
 ## Architecture
 
-The proposed solution follows ELT. Python and dbt run in the local virtual environment; PostgreSQL and Metabase run in Docker Compose. dbt is conditional on the 30-minute feasibility gate, with plain SQL as the fallback.
+The approved solution follows ELT. Python runs in the local virtual environment and executes modular PostgreSQL SQL scripts in explicit dependency order. PostgreSQL and Metabase run in Docker Compose. No dbt or Airflow dependency is required.
 
 ### Data flow
 
@@ -117,8 +117,8 @@ flowchart TD
         T["STAGING<br/>Clean, type, deduplicate and validate"]
         M["MART — Star schema<br/>dim_customer (SCD2), dim_product (SCD1)<br/>dim_date, fact_order_items"]
         Q["QUARANTINE<br/>Rejected records and reasons"]
-        R -->|dbt SQL models| T
-        T -->|dbt SQL models| M
+        R -->|PostgreSQL SQL| T
+        T -->|PostgreSQL SQL| M
         T -->|Invalid records| Q
     end
 
@@ -132,7 +132,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     CLI["Python CLI: one command per batch"] --> I["Ingest raw batch and log step"]
-    I --> B["Build staging and mart models"]
+    I --> B["Execute ordered staging and mart SQL"]
     B --> D["Run automated DQ checks"]
     D --> R["Persist results in PostgreSQL<br/>pipeline_runs and DQ results"]
     R --> C{"Critical failure?"}
@@ -140,7 +140,7 @@ flowchart TD
     C -->|No| S["Record success"]
 ```
 
-Python controls the execution and failure handling, including failures during ingestion or model building. With dbt, model building and testing may be interleaved by `dbt build`; the second diagram shows logical responsibilities, not separate mandatory commands. Audit and available DQ results are persisted even on failure. pytest independently verifies transformation behaviour. A failed dbt build is not assumed to roll back all published models. Both batches and replay are verified before the mart is used for final reporting.
+Python controls the execution and failure handling, including failures during ingestion or model building. Python executes SQL in dependency order and runs DQ checks. Persist audit and DQ results even on failure, using an independent audit transaction where needed. Aim to roll back invalid staging/mart changes on critical failures; verify transaction behaviour during implementation. pytest independently verifies transformation behaviour. Both batches and replay are verified before the mart is used for final reporting.
 
 ## 6. Retrospective (fill at the end)
 - Estimate vs actual and why they differ:
