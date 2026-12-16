@@ -1,11 +1,11 @@
 # Project Plan
 
-> Write sections 1–5 **before** you start coding. Fill section 6 at the end.
+> Initial plan prepared before implementation; final status and retrospective updated after verification. Original task estimates retained.
 
 **Candidate:** Ali Jabbar  
 **Seed:** 101  
 **Branch:** `submission/ali-jabbar`  
-**Status:** Planning, environment setup, EDA and raw ingestion implementation complete. Both batches ingested and replayed successfully; all 54,129 source records reconciled with PostgreSQL, with 16 successful file-level audit steps. SQL fallback adopted. Raw ingestion documentation and commit pending confirmation; staging and dimensional modelling pending.
+**Status:** Pipeline, modelling, quality, analytics and dashboard implemented and verified through local execution. Final documentation consolidated using verified runtime, mart metadata and dashboard SQL. Final candidate review and submission remain open.
 
 ## 1. Requirements
 
@@ -18,7 +18,7 @@
 - Process new orders, late-arriving orders, latest order status, product changes and customer history without double counting.
 - Apply the specified revenue and gross margin formulas; exclude shipping and cancelled sales from revenue and report returns separately.
 - Execute at least eight automated DQ checks with persisted results, critical failure handling and raw-to-mart reconciliation; pass at least six pytest transformation tests.
-- Provide ten separate analytical SQL files with assumptions; build two mart-based dashboard pages, at least six visuals and one filter; document three to five evidence-based insights.
+- Provide ten separate analytical SQL files with assumptions; build two mart-based dashboard pages, at least six visuals and a date range, country or category filter; document three to five evidence-based insights.
 - Provide all required documentation, dashboard screenshots and export if supported, and reproducible one-command execution per batch.
 
 ### Non-functional requirements
@@ -43,22 +43,22 @@
 
 ## 3. Assumptions
 
-These are project-specific policies, not additional requirements imposed by the brief. Local seed-101 profiling supports the decisions below; the candidate approved the future-date, orphan-recovery and customer-validity rules. Other implementation choices are planned defaults, subject to verification. The source generator and original README will remain unchanged.
+These are project-specific policies, not additional requirements imposed by the brief. Local seed-101 profiling supports the decisions below; the candidate approved the future-date, orphan-recovery and customer-validity rules. The final policies below reflect the implemented design. The source generator and original README will remain unchanged.
 
-| Area | Proposed assumption / decision |
+| Area | Implemented assumption / decision |
 |---|---|
 | Stack | macOS, Docker Compose (PostgreSQL 16 and Metabase), Python virtual environment, Python CLI, pytest; modular PostgreSQL SQL for staging and mart transformations and DQ checks, executed in dependency order by Python. dbt was dropped after unsuccessful runtime feasibility checks to protect the time budget (ADR-007). |
-| Processing | ELT. Incrementally ingest raw files using stable batch/file/row identity, preserving genuine source duplicates. Build deterministic staging and mart models over accumulated raw history initially; avoid unnecessary incremental model complexity. |
+| Processing | ELT. Incrementally ingest raw files using stable batch/file/row identity, preserving genuine source duplicates. Build deterministic staging and mart models over accumulated raw history; avoid unnecessary incremental model complexity. |
 | Source dates | Explicit generator-defined formats: day-first slash timestamps, month-first hyphen dates, year-first ISO and slash dates. Date-only values use midnight; naive timestamps use UTC. Reject unparseable values. |
 | Future dates | Compare parsed order timestamp with source `ingested_at`, not system clock or pipeline `_loaded_at`; quarantine violations (33 and 1 unique orders in local profiling). This assumes source ingestion follows the order event. |
-| Currency | Normalize USD casing; no FX conversion for this dataset, subject to profiling confirmation. |
-| Revenue | Proposed delivered-only recognized sales; pending and shipped retained but excluded from recognized revenue. Cancelled excluded and returned reported separately as positive lost sales value. Retain discounted line value and cost for valid lines, and apply shared status-aware measures to analytics. |
+| Currency | Normalize USD casing; no FX conversion for this dataset, as validated in the source. |
+| Revenue | Delivered-only recognized sales; pending and shipped retained but excluded from recognized revenue. Cancelled excluded and returned reported separately as positive lost sales value. Retain discounted line value and cost for valid lines, and apply shared status-aware measures to analytics. |
 | Nulls | Keep optional missing values NULL; normalize blank discount codes to no-code; quarantine missing required keys or financial inputs that cannot be established. Preserve marketing consent unknown separately from false. |
 | Deduplication | Remove exact/normalized duplicates as appropriate; latest source `ingested_at` wins for orders. If conflicting latest records share a timestamp, quarantine the unresolved conflict rather than guess. |
 | Unknown references | Quarantine unresolved references at batch arrival and dependent order lines. Revalidate referential and temporal validity before recovery; later key existence alone is insufficient. All 55 initial orphan orders match customers in batch_02 but precede signup, so retain their rejection. Preserve original rejection evidence on replay. |
 | Initial customer validity | For batch_01 customers, set initial validity to 2024-01-01 (start of order history). Preserve actual signup dates and flag pre-signup anomalies: 4,987 initial orders, with $3,122,112.26 (31.88%) of otherwise eligible exploratory revenue affected. This is an explicit historical coverage assumption, not proof of historical attributes. For new batch_02 customers, initial validity starts at actual signup; quarantine orders before that date (15 batch_02 source orders identified). |
 | Customer SCD2 | Derive versions from normalized address/segment changes; later versions effective at source `updated_at`. Use stable surrogate keys and half-open validity intervals; no duplicate versions on replay. |
-| Product SCD | Planned Type 1: 25 existing product IDs received in batch_02 with zero observed cost changes; preserve order-item unit price and applicable cost in fact. Document cost-history limitation for future changes. |
+| Product SCD | Type 1: 25 existing product IDs received in batch_02 with zero observed cost changes; preserve order-item unit price and applicable cost in fact. Document cost-history limitation for future changes. |
 | Analytical grain | Count distinct order IDs; use natural customer IDs for customer-level metrics. Geography uses point-in-time customer country; return/cancellation rates use distinct orders within category; use a reproducible reporting cutoff and shared revenue eligibility rules. |
 | DQ and audit | Execute SQL DQ checks through Python; persist each check result and run identifier, including failures/errors and any skipped checks. Critical failures stop the run with a nonzero exit status. Preserve failure audit records independently of any rolled-back transformation transaction. pytest remains independent. |
 
@@ -76,81 +76,57 @@ These are project-specific policies, not additional requirements imposed by the 
 
 ## 5. Task breakdown
 
-The candidate reported 3.50 hours for planning, environment setup and EDA, followed by 0.50 hours of combined dbt troubleshooting and documentation on 15 Dec 2026. Raw ingestion and verification were performed on 15 Dec 2026, but their durations were not separately tracked. The original task estimates below are retained as planning estimates, not actual durations.
+Original estimates (15 hours total); these are not actual hours. The day labels are planning allocations, not evidence of when each task occurred.
 
-| # | Task | Day | Estimate (h) | Actual (h) | Status |
-|---|---|---|---:|---|---|
-| 1 | Assessment review, planning, setup and EDA | 1 | 3.50 | 3.50 | Complete; combined effort |
-| 2 | Finalize planning documents, review and commit | 1 | 0.25 | Included in combined 0.50h for tasks 2–3; split unknown | SQL fallback documentation prepared; commit not confirmed |
-| 3 | dbt feasibility gate (closed; SQL fallback selected) | 1 | 0.50 | Included in tasks 2–3 combined effort | Closed — unsuccessful; SQL fallback adopted |
-| 4 | Raw schemas, Python ingestion and audit | 1 | 1.25 | Not separately tracked | Complete; both batches loaded |
-| 5 | Verify raw counts and replay, update docs | 1 | 0.50 | Not separately tracked | Replay and reconciliation passed; documentation and commit pending confirmation |
-| 6 | Staging, normalization and quarantine | 2 | 1.25 | | Pending |
-| 7 | Customer SCD2, product and date dimensions | 2 | 1.25 | | Pending |
-| 8 | Fact modelling, financial rules and incremental validation | 2 | 1.00 | | Pending |
-| 9 | DQ checks, persisted results, reconciliation and pytest | 2 | 1.25 | | Pending; failure-path testing included |
-| 10 | CLI orchestration and error handling | 2 | 0.50 | | Partial — raw ingestion CLI verified; transformation and DQ orchestration pending |
-| 11 | Start analytical SQL and update model documentation | 2 | 0.75 | | Pending |
-| 12 | Complete and verify analytical SQL | 3 | 0.75 | | Pending |
-| 13 | Dashboard, filter, screenshots and insights | 3 | 1.00 | | Pending |
-| 14 | Final documentation and retrospective | 3 | 0.75 | | Pending |
-| 15 | Clean-run verification, checklist and PR/email | 3 | 0.50 | | Pending |
-| | **Total** | | **15.00** | **4.00 confirmed + untracked raw effort** | **Actual remaining budget not yet established** |
+| # | Task | Planned day | Estimate (h) | Final status |
+|---|---|---:|---:|---|
+| 1 | Assessment review, planning, setup and EDA | 1 | 3.50 | Complete |
+| 2 | Planning documentation | 1 | 0.25 | Complete |
+| 3 | dbt feasibility gate | 1 | 0.50 | Closed; SQL fallback |
+| 4 | Raw schema, ingestion and audit | 1 | 1.25 | Complete |
+| 5 | Raw verification and replay | 1 | 0.50 | Complete |
+| 6 | Staging and quarantine | 2 | 1.25 | Complete |
+| 7 | Customer, product and date dimensions | 2 | 1.25 | Complete |
+| 8 | Fact modelling and incremental validation | 2 | 1.00 | Complete |
+| 9 | Quality checks and pytest | 2 | 1.25 | Complete |
+| 10 | CLI orchestration and error handling | 2 | 0.50 | Complete |
+| 11 | Start analytical SQL | 2 | 0.75 | Complete |
+| 12 | Complete and verify analytical SQL | 3 | 0.75 | Complete |
+| 13 | Dashboard, filters and insights | 3 | 1.00 | Complete; insights consolidated |
+| 14 | Final documentation and retrospective | 3 | 0.75 | Consolidated; candidate review pending |
+| 15 | Reviewer instructions and PR/email | 3 | 0.50 | Instructions verified against code and prior isolated execution; PR/email pending |
+| | **Total planned** | | **15.00** | |
 
-### Budget checkpoint — 15 Dec 2026
-
-- Original allocation: Day 1 6h, Day 2 6h, Day 3 3h.
-- Confirmed cumulative effort before raw ingestion: 4.00h (3.50h baseline + 0.50h combined dbt troubleshooting and documentation, counted once).
-- Raw ingestion and verification effort: not separately tracked; additional actual effort unknown.
-- Remaining budget: at most 11.00h, less the untracked effort. Do not treat 11.00h as the current confirmed remaining time.
-- Resume cumulative time tracking, reconcile the untracked interval from actual records or an honestly labelled estimate if available, and stop at the 15-hour cap. Keep optional work out of scope while mandatory work remains.
+The candidate reported **12.00 hours** of completed work at final documentation review, including the earlier 3.50h, 4.00h and 6.00h checkpoints. With an estimated 0.50h for final submission, the projected total is **12.50 hours** (2.50h below the 15h cap). The reconstructed activity/day allocations are in [Timesheet](TIMESHEET.md).
 
 ## Architecture
 
-The approved solution follows ELT. Python runs in the local virtual environment and executes modular PostgreSQL SQL scripts in explicit dependency order. PostgreSQL and Metabase run in Docker Compose. No dbt or Airflow dependency is required.
-
-### Data flow
-
 ```mermaid
 flowchart TD
-    S["Source files: batch_01 and batch_02<br/>customers.json, products.csv,<br/>orders.csv, order_items.csv"]
-    P["Python ingestion<br/>Flatten JSON, load once, add audit metadata"]
-    S --> P
-
-    subgraph PG["PostgreSQL 16 (Docker)"]
-        direction TD
-        R["RAW<br/>Source values and batch history"]
-        T["STAGING<br/>Clean, type, deduplicate and validate"]
-        M["MART — Star schema<br/>dim_customer (SCD2), dim_product (SCD1)<br/>dim_date, fact_order_items"]
-        Q["QUARANTINE<br/>Rejected records and reasons"]
-        R -->|PostgreSQL SQL| T
-        T -->|PostgreSQL SQL| M
-        T -->|Invalid records| Q
+    S["Both batches: customer JSON, product CSV, order CSV, item CSV"] --> P["Python ingestion: flatten JSON, source identity, audit"]
+    subgraph DB["PostgreSQL 16 in Docker"]
+        R["Raw: source values + metadata"] --> T["Staging views: type, normalize, deduplicate"]
+        T --> V["Cumulative validation and latest-record resolution"]
+        V --> Q["Quarantine: current + arrival evidence"]
+        V --> M["Mart: customer SCD2, product SCD1, date, order-line fact"]
+        M --> D["19 quality checks: 16 critical, 3 informational"]
+        D --> A["Persist audit and quality outcomes"]
     end
-
     P --> R
-    M --> SQL["10 analytical SQL queries"]
-    M --> BI["Metabase (Docker)<br/>Two dashboard pages"]
+    M --> SQL["Ten analytical SQL queries"]
+    M --> BI["Metabase: two tabs, ten visuals, Channel and Category filters"]
 ```
 
-### Execution and quality control
+The Python CLI ingests each file in its own transaction. After batch completeness validation, staging, quarantine, dimension/fact refresh and quality checks run in a coordinated transaction. A critical failure rolls back downstream changes, records available failure evidence separately and exits nonzero. Successful raw ingestion remains available for replay. PostgreSQL-backed pytest uses an isolated database. See [Design Decisions](DESIGN_DECISIONS.md).
 
-```mermaid
-flowchart TD
-    CLI["Python CLI: one command per batch"] --> I["Ingest raw batch and log step"]
-    I --> B["Execute ordered staging and mart SQL"]
-    B --> D["Run automated DQ checks"]
-    D --> R["Persist results in PostgreSQL<br/>pipeline_runs and DQ results"]
-    R --> C{"Critical failure?"}
-    C -->|Yes| F["Stop; exit nonzero"]
-    C -->|No| S["Record success"]
-```
+## 6. Retrospective
 
-Python controls the execution and failure handling, including failures during ingestion or model building. Python executes SQL in dependency order and runs DQ checks. Persist audit and DQ results even on failure, using an independent audit transaction where needed. Aim to roll back invalid staging/mart changes on critical failures; verify transaction behaviour during implementation. pytest independently verifies transformation behaviour. Both batches and replay are verified before the mart is used for final reporting.
+**Estimate versus actual:** The initial plan allocated 15 hours. Confirmed checkpoints were 3.50h after planning/setup/EDA, 4.00h after dbt feasibility and documentation, and 6.00h through quarantine. The candidate subsequently reported 12.00h completed, with an estimated 0.50h for final submission. The projected final effort is 12.50h versus the original 15h plan (2.50h under budget if the estimate holds); later activity and day splits are retrospective estimates. Time was spent on unsuccessful optional dbt troubleshooting and repetitive documentation, prompting a change in workflow.
 
-## 6. Retrospective (fill at the end)
-- Estimate vs actual and why they differ:
-- What went well:
-- What did not go well:
-- What I skipped because of the time box:
-- What I would do next with 2 more days:
+**What went well:** Local profiling drove the temporal validity policies; deterministic keys and cumulative reconstruction simplified replay. I challenged the AI's raw key recommendation, chose the SQL fallback and verified actual database results. Both batch transitions, old and new replays, failure rollback, financial reconciliation and ten analytics queries were tested.
+
+**What did not go well:** The dbt feasibility gate was not sufficiently strict; early AI troubleshooting suggestions failed. Repeated document updates and transferring implementation context added overhead. I reconstructed later time allocations from cumulative checkpoints rather than tracking every task separately. The B7 verification statement also blocked a replay; database activity evidence corrected the initial AI diagnosis and existing quality checks were reused. The initial dashboard filter recommendation overlooked explicit wording in the README; the Category filter corrected it.
+
+**What I skipped:** dbt, Airflow, CI and optional extra business objects. I retained simple local SQL/Python orchestration rather than introducing additional environments or infrastructure.
+
+**With two more days:** Test a wider range of source changes and timestamp conflicts; improve immutable-file enforcement and concurrency; consider true incremental downstream refresh and historical product costs; pin tested dependencies and persist Metabase application metadata. These are future improvements, not completed work.
