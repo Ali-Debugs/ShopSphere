@@ -87,3 +87,16 @@ CREATE TABLE IF NOT EXISTS audit.pipeline_runs (
     error_type TEXT,
     PRIMARY KEY (run_id, step)
 );
+
+-- Check outcomes describe the attempted build, even if publication rolled back.
+CREATE TABLE IF NOT EXISTS audit.quality_results (
+    run_id UUID NOT NULL,
+    check_name TEXT NOT NULL,
+    severity TEXT NOT NULL CHECK (severity IN ('critical', 'info')),
+    observed BIGINT,
+    expected BIGINT,
+    outcome TEXT NOT NULL CHECK (outcome IN ('pass', 'fail', 'error', 'skipped')),
+    checked_at TIMESTAMPTZ NOT NULL,
+    error_type TEXT,
+    PRIMARY KEY (run_id, check_name)
+);
