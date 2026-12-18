@@ -6,7 +6,7 @@ Checked items reflect local implementation evidence, final read-only verificatio
 - [x] Correct submission branch `submission/ali-jabbar` confirmed; original README and generator preserved relative to local main
 - [ ] Confirm milestone commit history and that no changes were pushed to `main`
 - [x] Prohibited tracked and historical paths: zero; six ignore-rule checks passed
-- [ ] Final candidate content review for embedded secrets and unexpectedly large binaries (path checks alone cannot prove absence)
+- [ ] Review the contents of my final files for embedded secrets and unexpectedly large binaries (path checks alone cannot prove absence)
 - [x] `requirements.txt` contains declared dependencies; installed versions confirmed and prior pipeline/tests passed
 
 ## Pipeline

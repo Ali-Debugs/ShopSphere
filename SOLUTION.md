@@ -1,6 +1,6 @@
 # ShopSphere — Solution
 
-**Candidate:** Ali Jabbar · **Seed:** 101 · **Branch:** `submission/ali-jabbar`
+**Prepared by** Ali Jabbar · **Seed:** 101 · **Branch:** `submission/ali-jabbar`
 
 This solution uses Python ingestion and orchestration, PostgreSQL 16 SQL transformations and Metabase. It implements both batches, raw/staging/mart, quarantine, SCD2 customer attribution, SCD1 products, date and order-line facts, persisted quality checks, ten analytical queries and a two-tab dashboard. No dbt or Airflow is needed.
 
@@ -354,7 +354,7 @@ Expected on successful isolated run:
 10 passed
 ```
 
-The candidate previously confirmed successful isolated testing and fixture rollback.
+I ran all ten tests successfully in the isolated database and confirmed that the fixture changes rolled back.
 
 ### 4. Actual test coverage
 
@@ -398,7 +398,7 @@ For a fresh reviewer installation with image downloads available, obtain the exa
 docker pull metabase/metabase:v0.63.19
 ```
 
-The candidate already had this image locally.
+I already had this image locally, so I skipped the download.
 
 Start PostgreSQL first, then apply the temporary image override:
 
@@ -480,7 +480,7 @@ The cohort and RFM questions remain independent of the Category filter.
 
 ## Dashboard question SQL
 
-The following SQL was supplied during manual implementation and subsequently compared with the ten saved Metabase questions: all ten matched. Channel and Category filter mappings were also confirmed by the candidate. In Metabase, create a native SQL question for each block, select ShopSphere Analytics and save to the collection. The optional `[[AND {{channel}}]]` and `[[AND {{category}}]]` syntax is Metabase-specific and must not be run directly in psql.
+I compared the SQL below with the ten questions I saved in Metabase. All ten matched. I also verified the Channel and Category filter mappings. In Metabase, create a native SQL question for each block, select ShopSphere Analytics and save to the collection. The optional `[[AND {{channel}}]]` and `[[AND {{category}}]]` syntax is Metabase-specific and must not be run directly in psql.
 
 ### 1. Recognized Revenue
 
@@ -820,4 +820,4 @@ The supplied two-batch assessment is the target. The following choices preserve 
 - PostgreSQL has persistent storage. The Metabase container has no application-data mount, so removing/recreating it can lose saved questions. Do not recreate the working container unnecessarily; manual reconstruction is documented and the SQL was checked against the saved questions. The mandatory screenshots and supported PDF exports are supplied. Editable serialization availability was not confirmed.
 - A full isolated pipeline reproduction and tests were previously successful; this consolidated guide was checked against the code and live metadata, not separately rerun from a fresh checkout. The final checks confirmed 67 mart columns, all ten dashboard queries, and preserved starter README/generator files.
 
-No additional feature work is needed for the demonstrated two-batch outcomes. Production improvements above are outside the selected assessment scope; the final submission steps remain the candidate's responsibility.
+I kept the production improvements above outside the scope of this two-batch assessment. I retained responsibility for the final submission.

@@ -2,10 +2,10 @@
 
 > Initial plan prepared before implementation; final status and retrospective updated after verification. Original task estimates retained.
 
-**Candidate:** Ali Jabbar  
+**Prepared by** Ali Jabbar<br>
 **Seed:** 101  
 **Branch:** `submission/ali-jabbar`  
-**Status:** Pipeline, modelling, quality, analytics and dashboard implemented and verified through local execution. Final documentation consolidated using verified runtime, mart metadata and dashboard SQL. Final candidate review and submission remain open.
+**Status at documentation review** — I verified the pipeline, dimensional models, quality checks, analytics and dashboard locally. I consolidated the documentation using the runtime versions, mart metadata and saved dashboard SQL. My final review and submission were still pending at that checkpoint.
 
 ## 1. Requirements
 
@@ -43,7 +43,7 @@
 
 ## 3. Assumptions
 
-These are project-specific policies, not additional requirements imposed by the brief. Local seed-101 profiling supports the decisions below; the candidate approved the future-date, orphan-recovery and customer-validity rules. The final policies below reflect the implemented design. The source generator and original README will remain unchanged.
+I used the seed-101 profiling results to decide how to handle future dates, unresolved references and customer history. The table records my implementation choices and assumptions. I preserved the original README and source generator.
 
 | Area | Implemented assumption / decision |
 |---|---|
@@ -66,7 +66,7 @@ These are project-specific policies, not additional requirements imposed by the 
 | Risk | Impact | Mitigation |
 |---|---|---|
 | 15-hour budget and only three hours on Day 3 | High | Begin analytical SQL on Day 2, update documents throughout, preserve submission time, drop optional work before mandatory scope. |
-| Optional tooling or SCD2 complexity | High | dbt feasibility failed; approved SQL fallback. Use ordered SQL scripts and deterministic historical models. Prioritize mandatory work. |
+| Optional tooling or SCD2 complexity | High | After dbt failed at runtime, I chose ordered SQL scripts and deterministic historical models to protect the time budget for mandatory work. |
 | Inconsistent source dates, signup dates, or orphan IDs | High | Profile both batches, define explicit effective-date and quarantine policies, verify against source evidence. |
 | Duplicate records or stale order status after replay | High | Stable raw identities, deterministic latest-record logic, replay both batches including an old batch after the new one. |
 | Wrong SCD2 joins or financial metrics | High | Check validity interval coverage/overlap, order-line uniqueness, status updates, consistent metric denominators and reconciliation. |
@@ -93,35 +93,57 @@ Original estimates (15 hours total); these are not actual hours. The day labels 
 | 11 | Start analytical SQL | 2 | 0.75 | Complete |
 | 12 | Complete and verify analytical SQL | 3 | 0.75 | Complete |
 | 13 | Dashboard, filters and insights | 3 | 1.00 | Complete; insights consolidated |
-| 14 | Final documentation and retrospective | 3 | 0.75 | Consolidated; candidate review pending |
+| 14 | Final documentation and retrospective | 3 | 0.75 | Consolidated, awaiting my final review |
 | 15 | Reviewer instructions and PR/email | 3 | 0.50 | Instructions verified against code and prior isolated execution; PR/email pending |
 | | **Total planned** | | **15.00** | |
 
-The candidate reported **12.00 hours** of completed work at final documentation review, including the earlier 3.50h, 4.00h and 6.00h checkpoints. With an estimated 0.50h for final submission, the projected total is **12.50 hours** (2.50h below the 15h cap). The reconstructed activity/day allocations are in [Timesheet](TIMESHEET.md).
+At the documentation review, I reported **12.00 hours** of completed work, including my earlier 3.50h, 4.00h and 6.00h checkpoints. I estimated another 0.50h for submission, bringing my projected total to **12.50 hours** (2.50h below the 15h cap). See my [Timesheet](TIMESHEET.md) for the retrospective daily allocations.
 
 ## Architecture
 
+I used Python to load each file and coordinate the PostgreSQL 16 transformations. Each raw file commits independently. One downstream transaction covers completeness checks through publication.
+
 ```mermaid
-flowchart TD
-    S["Both batches: customer JSON, product CSV, order CSV, item CSV"] --> P["Python ingestion: flatten JSON, source identity, audit"]
-    subgraph DB["PostgreSQL 16 in Docker"]
-        R["Raw: source values + metadata"] --> T["Staging views: type, normalize, deduplicate"]
-        T --> V["Cumulative validation and latest-record resolution"]
-        V --> Q["Quarantine: current + arrival evidence"]
-        V --> M["Mart: customer SCD2, product SCD1, date, order-line fact"]
-        M --> D["19 quality checks: 16 critical, 3 informational"]
-        D --> A["Persist audit and quality outcomes"]
-    end
-    P --> R
-    M --> SQL["Ten analytical SQL queries"]
-    M --> BI["Metabase: two tabs, ten visuals, Channel and Category filters"]
+graph TD
+    S["Two batches of JSON and CSV files"] --> P["Python CLI and ingestion"]
+    P --> R["PostgreSQL raw tables and source metadata"]
+    R --> B["Check batch completeness"]
+    B --> T["Staging views: parse, normalize and deduplicate"]
+    T --> V["Validate records and resolve latest orders"]
+    V --> Q["Quarantine current rejections and arrival evidence"]
+    V --> D["Customer SCD2, product SCD1 and date dimensions"]
+    D --> F["One fact row per accepted order item"]
+    V --> F
+    F --> C{"16 critical checks and 3 informational checks"}
+    Q --> C
+    C -->|Pass| M["Commit mart, quarantine and audit results"]
+    C -->|Critical failure| X["Roll back downstream changes"]
+    X --> A["Save failure evidence separately and exit nonzero"]
+    M --> L["Ten analytical SQL queries"]
+    M --> H["Metabase dashboard with two tabs"]
 ```
 
-The Python CLI ingests each file in its own transaction. After batch completeness validation, staging, quarantine, dimension/fact refresh and quality checks run in a coordinated transaction. A critical failure rolls back downstream changes, records available failure evidence separately and exits nonzero. Successful raw ingestion remains available for replay. PostgreSQL-backed pytest uses an isolated database. See [Design Decisions](DESIGN_DECISIONS.md).
+**Text version**
+
+```text
+Both batches (customer JSON plus product, order and order-item CSVs)
+  -> Python CLI -> PostgreSQL raw tables (one commit per file)
+  -> Check completeness and build staging views
+  -> Parse, normalize, deduplicate and validate
+     |-- Rejected records and arrival evidence -> Quarantine
+     |-- Accepted records -> Customer SCD2, product SCD1, date
+     |                    -> Order-item facts with dimension keys
+     v
+  19 quality checks on the proposed state
+     |-- Pass -> Commit -> Ten SQL queries and two Metabase tabs
+     |-- Critical failure -> Roll back -> Audit separately -> Exit nonzero
+```
+
+I kept raw ingestion separate so that successfully loaded files remain available for replay after a failed build. The pipeline also rolls back downstream changes if completeness or transformation fails. I ran PostgreSQL-backed pytest tests in an isolated database. See [Design Decisions](DESIGN_DECISIONS.md).
 
 ## 6. Retrospective
 
-**Estimate versus actual:** The initial plan allocated 15 hours. Confirmed checkpoints were 3.50h after planning/setup/EDA, 4.00h after dbt feasibility and documentation, and 6.00h through quarantine. The candidate subsequently reported 12.00h completed, with an estimated 0.50h for final submission. The projected final effort is 12.50h versus the original 15h plan (2.50h under budget if the estimate holds); later activity and day splits are retrospective estimates. Time was spent on unsuccessful optional dbt troubleshooting and repetitive documentation, prompting a change in workflow.
+**Estimate versus actual** — I planned 15 hours and recorded cumulative checkpoints of 3.50h after planning, setup and EDA, 4.00h after dbt troubleshooting and documentation, 6.00h through quarantine and 12.00h at final documentation review. My projected 12.50h total included 0.50h for submission. I estimated the later activity and day splits retrospectively. Time spent troubleshooting dbt and revising documents prompted me to change my workflow.
 
 **What went well:** Local profiling drove the temporal validity policies; deterministic keys and cumulative reconstruction simplified replay. I challenged the AI's raw key recommendation, chose the SQL fallback and verified actual database results. Both batch transitions, old and new replays, failure rollback, financial reconciliation and ten analytics queries were tested.
 

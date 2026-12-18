@@ -1,6 +1,6 @@
 # Data Quality Report
 
-Seed used: `101` — local candidate profiling output from `scripts/profile_data.py`. Results below combine initial profiling with verified final seed-101 execution.
+I profiled both batches locally with `scripts/profile_data.py` using seed `101`. This report combines my initial findings with the verified results of the final pipeline run for the same seed.
 
 ## 1. Profiling summary (raw)
 | File | Rows | Distinct keys | Duplicates | Notes |
@@ -106,7 +106,7 @@ Both batches and both replays passed the 16 critical and 3 informational checks 
 
 ## 5. Isolated tests and transition verification
 
-Ten PostgreSQL-backed pytest tests passed according to the candidate's execution and repository review (see `tests/test_transformations.py`). They cover date parsing, country normalization, deduplication, null-safe SCD2 changes, validity boundaries, latest headers with original lines, recognition, missing-header evidence, and rollback/persisted evidence.
+I ran the ten PostgreSQL-backed tests in `tests/test_transformations.py` against an isolated database. All ten passed. They cover date parsing, country normalization, deduplication, null-safe SCD2 changes, validity boundaries, latest headers with original lines, recognition, missing-header evidence, and rollback/persisted evidence.
 
 | Scenario | Verified result |
 |---|---|
@@ -135,4 +135,6 @@ The failure injection was temporary and run against `shopsphere_transition`, not
 
 Fact verification reported zero missing/unexpected line identities, invalid dimensional attribution, financial formula or lineage discrepancies. All ten analytical queries executed successfully in the transition database with zero reported duplicate/calculation errors. Q01: 25 months; Q02: 30 ranked products in six categories; Q03: 15 country/channel groups; Q04: 150 follow-ups (27 incomplete, one observed zero); Q05: 2,452 buyers across 116 score combinations; Q06: 89.56% repeat, 136.98 days average gap; Q07: returned value reconciled; Q08: four discount groups; Q09: 46 category/brand groups, none flagged below 15%; Q10: 83 changed customers across six transitions, $317,528.54 old and $6,100.05 new revenue, reconciling before rounding to $323,628.59. See [Insights](INSIGHTS.md) for interpretation.
 
-Dashboard executive KPIs and Channel selection totals were reconciled; Category filter verification was candidate-confirmed. January 2026 is partial coverage; incomplete cohort periods are blank. Final evidence verification compared all ten saved Metabase SQL questions to the documented definitions (10/10 match), confirmed filter mappings and four tracked PNG/PDF artifacts, and confirmed all 67 mart columns against live metadata. Evidence is from local candidate execution and Codex's review; earlier isolated transition and pytest results were reused rather than rerun.
+I reconciled the executive KPIs and Channel totals and verified the Category filter. January 2026 has partial coverage. Incomplete cohort periods appear blank.
+
+For the final review, I supplied local results to Codex for comparison. All ten saved Metabase questions matched the documented SQL. I confirmed the filter mappings and four tracked PNG/PDF files. Live database metadata confirmed all 67 mart columns. I reused the earlier isolated batch transition and pytest results without rerunning them.

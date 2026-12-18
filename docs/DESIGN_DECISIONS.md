@@ -38,7 +38,7 @@
 ## ADR-006: Customer historical validity and quarantine recovery
 - **Context:** 4,987 initial pre-signup orders represent 31.88% of exploratory eligible revenue. All 55 initial orphan orders now match customers introduced later but predate their signup.
 - **Options considered:** Reject all pre-signup orders / extend initial snapshot coverage; automatic orphan recovery / temporal revalidation.
-- **Decision:** Candidate approved initial SCD2 validity starting 2024-01-01 for batch_01 customers; preserve signup date. New batch_02 customers start at signup. Later customer versions use source updated_at. Quarantine unresolved keys, revalidate before recovery, retain all 55 initial orphan rejections based on observed temporal failures.
+- **Decision:** I used 2024-01-01 as the start of SCD2 history for batch_01 customers and preserved their actual signup dates. For new batch_02 customers, I used the signup date. Later versions begin at the source `updated_at`. I quarantined unresolved references and rechecked them against customer history. All 55 former orphan orders remained in quarantine because they predated signup.
 - **Why:** Initial generator creates signup and order dates independently. Preserve initial analytical coverage while preventing unsupported later identity attribution.
 - **Consequences / trade-offs:** Initial historical attributes are assumed, not proven. This is an asymmetric synthetic-data policy; report anomalies, avoid rewriting signup dates and verify point-in-time joins.
 
@@ -46,7 +46,7 @@
 - **Context:** dbt was initially conditional on a 30-minute feasibility gate. Project Python 3.14.6 passed package metadata checks but dbt failed at runtime in its mashumaro dependency after stable-version attempts. PostgreSQL connection, sample model and test through dbt were not verified.
 - **Options considered:** Continue troubleshooting dbt or change Python environment / plain PostgreSQL SQL + Python / Airflow.
 - **Decision:** Accepted — use modular PostgreSQL SQL for transformations and DQ checks, executed in explicit dependency order by a Python CLI. Drop dbt and Airflow for this assessment.
-- **Why:** The candidate chose to protect the mandatory deliverables and 15-hour effort cap rather than spend more time on optional tooling. The brief permits plain SQL.
+- **Why:** I chose plain SQL, which the brief permits, to finish the mandatory work within the 15-hour limit.
 - **Consequences / trade-offs:** Dependency order, SQL test execution and audit persistence must be implemented explicitly. Retain incremental raw ingestion, deterministic cumulative transformations, eight or more automated DQ checks with persisted results, critical failure handling, and six or more passing pytest tests. Do not add dbt to project requirements. Retain existing local environment; verify starter dependencies still work before implementation. The SQL fallback was subsequently verified through both batches, replays and isolated tests.
 
 ## ADR-008: Revenue eligibility
@@ -54,7 +54,7 @@
 - **Options considered:** Delivered only / delivered plus shipped.
 - **Decision:** Conservative delivered-only sales metrics; preserve all otherwise valid statuses and discounted line value; report returns separately.
 - **Why:** No supplied policy confirming recognition at shipment.
-- **Consequences / trade-offs:** Shipped orders excluded from recognized sales (approximately $1.96M of preserved net transaction value); consistent filters and denominators required across SQL/dashboard. The all-status net line value and costs remain available for alternative recognition policies. Candidate approved this assumption before fact implementation.
+- **Consequences / trade-offs:** Shipped orders excluded from recognized sales (approximately $1.96M of preserved net transaction value); consistent filters and denominators required across SQL/dashboard. The all-status net line value and costs remain available for alternative recognition policies. I chose this recognition policy before building the fact table.
 
 ## ADR-009: Raw source identity and staging views
 - **Options:** Business-key primary keys vs source-record identity; physical staging tables vs views.

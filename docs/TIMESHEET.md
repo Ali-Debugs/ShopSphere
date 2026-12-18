@@ -16,7 +16,7 @@ I reported **12 hours** of completed work at the final documentation review chec
 | Analytical SQL and verification | 1.00 | Reconstructed allocation |
 | Metabase dashboard and filters | 1.50 | Reconstructed allocation |
 | Documentation consolidation and review | 0.75 | Reconstructed allocation |
-| **Reported work at review checkpoint** | **12.00** | **Candidate-reported cumulative total** |
+| **Reported work at review checkpoint** | **12.00** | **Cumulative hours I reported at review** |
 | Final review, documentation commit, PR and email | 0.50 | Estimated remaining submission effort |
 | **Estimated final total** | **12.50** | **2.50h below the 15h cap if estimate holds** |
 
